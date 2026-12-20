@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>North-South Corridor Explorer</title>
+<meta name="claude:search" content="An interactive policy simulator for freight on Africa's North-South Corridor, from the Copperbelt and Katanga to Durban, Dar es Salaam and Lobito. A deep green band holds the live finding, key figures and a large animated map of road and rail flows and border queues; below, sliders for border reform, load matching, rail revival, fleet renewal and a carbon levy rerun a multimodal freight model in the browser and redraw CO2 pathways, costs per tonne, an emissions decomposition and package comparisons. A scenario explorer and corridor dashboard.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0f1715);--panel:light-dark(#f4f6f4,#16201d);--ink:light-dark(#13201c,#e9efec);--ink2:light-dark(#44514c,#b9c4bf);
+ --muted:light-dark(#66716c,#8f9a95);--line:light-dark(#e1e6e3,#27322e);--copper:light-dark(#b4562a,#e98d56);--soft:light-dark(#f8ebe1,#3a281e);
+ --road:light-dark(#1f6fb2,#6aa7e0);--rail:light-dark(#c2410c,#f07a45);--good:light-dark(#17784c,#52c08a);--bad:light-dark(#b42318,#f2786b);
+ --land:light-dark(#e9ece7,#1e2925);--land2:light-dark(#dde3dc,#24302c);--sea:light-dark(#dce8ef,#122028);--bau:light-dark(#727b77,#9aa39e);--pin:light-dark(#5b4bb5,#a89cf0);
+ --mal:#0c3631;--mal2:#0a2a26;--display:Archivo,"Arial Narrow",Arial,sans-serif;--body:"IBM Plex Sans","Segoe UI",Arial,sans-serif}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 var(--body);overflow-x:clip}
+h1,h2,h3{font-family:var(--display);font-weight:800;line-height:1.08;margin:0;letter-spacing:-.01em}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(16px,3vw)}
+.muted{color:var(--muted)}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px;background:transparent;cursor:pointer;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--copper) var(--p,50%),var(--line) var(--p,50%))}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:var(--line)}
+input[type=range]::-moz-range-progress{height:6px;border-radius:3px;background:var(--copper)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:var(--bg);border:3px solid var(--copper);margin-top:-8px;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--bg);border:3px solid var(--copper)}
+input[type=range]:focus-visible{outline:2px solid var(--copper);outline-offset:2px;border-radius:4px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{--bg:#0c3631;--ink:#f5f0e8;--ink2:#cfdcd6;--muted:#9fb8b0;--line:#2c5e55;--panel:#123f39;--copper:#f2a26b;--land:#1b4b44;--land2:#235a51;--sea:#08251f;
+ --road:#78bdf5;--rail:#ff8b4f;--good:#7fdcaa;--bad:#ff9b8c;--bau:#a9bfb8;
+ background:radial-gradient(120% 90% at 80% 10%,#145048 0%,var(--mal) 45%,var(--mal2) 100%);color:var(--ink);padding-block:28px 32px}
+.hgrid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.25fr);gap:28px;align-items:start}
+@media(max-width:1000px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-size:15px;color:var(--copper);font-weight:600;margin:0 0 10px}
+#hero h1{font-size:clamp(34px,4.4vw,54px);color:#fff}
+#headline{font-size:clamp(18px,1.7vw,22px);line-height:1.45;margin:16px 0 0;color:var(--ink2)}
+#headline b{color:#fff;font-weight:600}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:22px;border-top:1px solid var(--line)}
+@media(max-width:520px){.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.tile{padding:14px 14px 14px 0;border-bottom:1px solid var(--line)}
+.tile .k{font-size:13.5px;color:var(--muted)}
+.tile .v{font-family:var(--display);font-size:clamp(24px,2.4vw,32px);font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1;color:#fff;margin-top:2px}
+.tile .d{font-size:13px;font-variant-numeric:tabular-nums;margin-top:2px}
+.dn{color:var(--good)}.up{color:var(--bad)}.fl{color:var(--muted)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.presets button{border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:999px;padding:9px 15px;min-height:42px;cursor:pointer;color:var(--ink);font-size:15px}
+.presets button:hover,.presets button:focus-visible{border-color:var(--copper);outline:none}
+.presets button.on{background:var(--copper);border-color:var(--copper);color:#1d0f06;font-weight:600}
+.maphead{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:baseline;justify-content:space-between}
+.maphead h2{font-size:clamp(20px,1.8vw,24px);color:#fff}
+.maphead span{font-size:14px;color:var(--muted)}
+#map{width:100%;height:auto;display:block;margin-top:10px;border-radius:10px;background:var(--sea);touch-action:manipulation;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+#map .ctry{fill:var(--land);stroke:#2b6158;stroke-width:1.4}
+#map .ctry.hl{fill:var(--land2)}
+#map .cl{fill:#8fb2a8;font:700 22px var(--display);letter-spacing:.08em;text-anchor:middle;pointer-events:none;opacity:.75}
+#map .seg{stroke-linecap:round;fill:none;cursor:pointer}
+#map .seg:hover{stroke-opacity:1!important}
+#map .node{fill:var(--mal2);stroke:#fff;stroke-width:3}
+#map .nl{font:600 25px var(--body);fill:#fff;paint-order:stroke;stroke:var(--land);stroke-width:6px;stroke-linejoin:round;pointer-events:none}
+#map .bl{font:500 20px var(--body);fill:#d9e6e1;paint-order:stroke;stroke:var(--land);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+#map .bd{cursor:pointer;stroke:#fff;stroke-width:2}
+#map .bd.sel{stroke:#fff;stroke-width:6}
+.yearbar{display:flex;gap:12px;align-items:center;margin-top:12px}
+.yearbar button{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:var(--copper);color:#1d0f06;cursor:pointer;font-size:16px}
+.yearbar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.yearbar output{font-family:var(--display);font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;width:3em;color:#fff}
+.mlegend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:14px;color:var(--ink2);margin-top:10px}
+.mlegend i{display:inline-block;width:22px;height:5px;border-radius:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section id="hero">
+ <div class="wrap hgrid">
+  <div>
+   <p class="kicker">NSC-ALFA corridor model, running live in your browser</p>
+   <h1>North-South Corridor Explorer</h1>
+   <p id="headline">Loading the corridor model…</p>
+   <div class="tiles" id="tiles"></div>
+   <div class="presets" id="presets" aria-label="Packages"></div>
+  </div>
+  <div>
+   <div class="maphead"><h2 id="maptitle">Freight on the corridor</h2><span>Line width is tonnes carried. Hover a route or a border.</span></div>
+   <svg id="map" viewBox="0 0 1000 964" role="img" aria-label="Map of road and rail freight flows and border posts on the corridor"></svg>
+   <div class="yearbar">
+    <button id="play" aria-label="Play years">▶</button>
+    <output id="yearout">2035</output>
+    <input type="range" id="year" min="2024" max="2050" step="1" value="2035" aria-label="Year">
+   </div>
+   <div class="mlegend"><span><i style="background:var(--road)"></i>Road freight</span><span><i style="background:var(--rail)"></i>Rail freight</span><span><i style="background:var(--copper);width:12px;height:12px;border-radius:2px"></i>Border post, brighter means a longer wait</span></div>
+  </div>
+ </div>
+</section>
+
+<style>
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start;padding-block:32px 8px}
+@media(max-width:1000px){.layout{grid-template-columns:minmax(0,1fr)}}
+aside{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto;padding-right:4px}
+@media(max-width:1000px){aside{position:static;max-height:none}}
+aside>h2{font-size:24px;margin-bottom:4px}
+aside>p{color:var(--ink2);font-size:14.5px;margin:0 0 6px}
+.lev{padding:16px 0 12px;border-top:1px solid var(--line)}
+.lev h3{font-family:var(--body);font-size:16px;font-weight:600;display:flex;justify-content:space-between;gap:8px;align-items:baseline;letter-spacing:0}
+.lev h3 output{font-family:var(--display);font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--copper)}
+.lev p{margin:4px 0 6px;color:var(--ink2);font-size:14px}
+.lev .custom{font-size:13px;color:var(--pin);font-weight:500}
+details.fine summary{cursor:pointer;color:var(--copper);font-size:14px;font-weight:500;padding:6px 0;list-style:none}
+details.fine summary::-webkit-details-marker{display:none}
+details.fine summary::before{content:"+ "}
+details.fine[open] summary::before{content:"− "}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 10px;align-items:center;margin-top:4px}
+.row label{font-size:14px;color:var(--ink2)}
+.row output{font-size:14px;font-variant-numeric:tabular-nums;font-weight:500}
+.row input{grid-column:1/-1}
+.ctx h3 span{font-size:13px;color:var(--muted);font-weight:400}
+.btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btns button{border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 14px;min-height:42px;cursor:pointer}
+.btns button:hover,.btns button:focus-visible{border-color:var(--copper);outline:none}
+.card{background:var(--panel);border-radius:12px;padding:20px}
+.sec{margin-bottom:28px}
+.sec>h2{font-size:clamp(22px,2vw,28px)}
+.lede{color:var(--ink2);font-size:15px;margin:6px 0 14px;max-width:72ch}
+</style>
+<div class="wrap layout">
+<aside id="levers" aria-label="Policy levers"></aside>
+
+<main>
+<style>
+.bgrid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:760px){.bgrid{grid-template-columns:minmax(0,1fr)}}
+.bord{display:grid;grid-template-columns:7.8em minmax(0,1fr) 4.4em;gap:6px 10px;align-items:center;font-size:14.5px}
+.bord button{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.bord button:focus-visible{outline:2px solid var(--copper)}
+.bord button.sel{color:var(--copper);font-weight:600}
+.bar{height:14px;border-radius:7px;background:var(--line);position:relative;overflow:hidden}
+.bar b{position:absolute;inset:0 auto 0 0;background:var(--copper);border-radius:7px}
+.bar s{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+#binfo{font-size:15px;color:var(--ink2)}
+#binfo strong{color:var(--ink)}
+#spark{width:100%;height:90px;display:block;margin-top:8px}
+</style>
+<section class="sec">
+  <h2>Border posts in <span id="byear">2035</span></h2>
+  <p class="lede">Two-way trucks a day in the map's year; the dark tick is business as usual. Choose a border for its waiting time and traffic over time.</p>
+  <div class="bgrid"><div class="bord" id="borders"></div><div class="card" id="binfo"></div></div>
+</section>
+
+<style>
+.charts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart h3{font-family:var(--body);font-size:16px;font-weight:600;letter-spacing:0}
+.chart .sub{margin:2px 0 10px;color:var(--muted);font-size:14px}
+.cbox{position:relative;height:250px}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13.5px;color:var(--ink2);margin-top:8px}
+.leg i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px;border-radius:2px}
+.leg i.dash{height:0;border-top:2px dashed currentColor;background:none!important}
+</style>
+<section class="sec">
+  <h2>How the corridor changes to 2050</h2>
+  <p class="lede">The dashed line in each chart marks the map's year.</p>
+  <div class="charts">
+  <div class="card chart"><h3>Freight CO<sub>2</sub> each year</h3><p class="sub">Mt, tank-to-wheel, road and rail</p><div class="cbox"><canvas id="c1" aria-label="CO2 per year"></canvas></div>
+    <div class="leg"><span><i style="background:var(--copper)"></i>This package</span><span style="color:var(--bau)"><i class="dash"></i>Business as usual</span><span style="color:var(--pin)" class="pinleg" hidden><i class="dash"></i>Pinned package</span></div></div>
+  <div class="card chart"><h3>Where copper exports go</h3><p class="sub">Mt a year by gateway, this package, stacked</p><div class="cbox"><canvas id="c2" aria-label="Copper exports by gateway"></canvas></div>
+    <div class="leg"><span><i style="background:var(--road)"></i>Dar es Salaam</span><span><i style="background:var(--copper)"></i>Durban</span><span><i style="background:var(--pin)"></i>Lobito and Walvis Bay</span></div></div>
+  <div class="card chart"><h3>Rail freight</h3><p class="sub">Mt a year by railway, this package; dashed is all rail in business as usual</p><div class="cbox"><canvas id="c3" aria-label="Rail freight"></canvas></div>
+    <div class="leg"><span><i style="background:var(--rail)"></i>TAZARA</span><span><i style="background:var(--road)"></i>Southern rail</span><span><i style="background:var(--good)"></i>Lobito</span><span style="color:var(--bau)"><i class="dash"></i>All rail, business as usual</span></div></div>
+  <div class="card chart"><h3>The truck fleet</h3><p class="sub">Thousand trucks needed (left) and zero-emission share of the fleet (right, %)</p><div class="cbox"><canvas id="c4" aria-label="Truck fleet"></canvas></div>
+    <div class="leg"><span><i style="background:var(--copper)"></i>Trucks, this package</span><span style="color:var(--bau)"><i class="dash"></i>Trucks, business as usual</span><span><i style="background:var(--good)"></i>Zero-emission share</span></div></div>
+  </div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media(max-width:1150px){.two{grid-template-columns:minmax(0,1fr)}}
+.two h2{font-size:22px}
+.two h3{font-size:19px}
+.wf{display:grid;grid-template-columns:11em minmax(0,1fr) 4.2em;gap:8px 10px;align-items:center;font-size:14.5px}
+.wf .track{position:relative;height:22px}
+.wf .track::before{content:"";position:absolute;left:50%;top:-5px;bottom:-5px;width:1px;background:var(--muted)}
+.wf .track b{position:absolute;top:2px;bottom:2px;border-radius:4px}
+.wf .net{font-weight:600}
+.wf .lab{color:var(--ink2)}
+#wfnote{margin-top:12px;font-size:15px;color:var(--ink2)}
+#wfnote strong{color:var(--copper)}
+.costctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin-bottom:8px}
+select{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px 10px;min-height:42px;font-size:16px;max-width:100%}
+.crow{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:4px 10px;align-items:center;font-size:14px;padding-block:8px;border-bottom:1px solid var(--line)}
+.crow.top .nm{font-weight:600}
+.crow .stack{display:flex;height:24px;border-radius:4px;overflow:hidden;background:var(--line)}
+.crow .stack span{height:100%}
+.crow .tot{font-size:13px;color:var(--muted);display:block;margin-top:3px}
+.ckey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13.5px;color:var(--ink2);margin-top:12px}
+.ckey i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-1px;margin-right:5px}
+</style>
+<div class="two sec">
+  <div class="card">
+    <h2>Where the CO<sub>2</sub> change comes from</h2>
+    <p class="lede">The package's change against business as usual, 2025 to 2050, split into causes that add up exactly (an LMDI decomposition). Bars left of the line cut emissions; bars to the right add them.</p>
+    <div class="wf" id="wf"></div>
+    <p id="wfnote"></p>
+    <h3 style="margin-top:22px">Do the levers add up?</h3>
+    <p class="lede">CO<sub>2</sub> each lever saves on its own against the same baseline, and what they save together.</p>
+    <div class="wf" id="adds"></div>
+    <p id="addnote" style="font-size:15px;color:var(--ink2);margin-top:12px"></p>
+  </div>
+  <div class="card">
+    <h2>What one tonne costs to move</h2>
+    <p class="lede">The full cost a shipper weighs on each route in the map's year, in USD per tonne, and the share of cargo that takes it (right). Rail often looks cheapest yet carries little: the model's calibrated preference terms stand for unreliability that the cost terms miss.</p>
+    <div class="costctl"><select id="flow" aria-label="Freight flow"></select></div>
+    <div id="cost"></div>
+    <div class="ckey" id="ckey"></div>
+  </div>
+</div>
+
+<style>
+.cmphead{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;justify-content:space-between}
+.cmphead h2{font-size:clamp(22px,2vw,28px)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px;margin-top:12px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--muted);font-weight:500;font-size:13.5px}
+td.pinc,th.pinc{color:var(--pin)}
+#copied{font-size:14px;color:var(--good)}
+</style>
+<section class="sec">
+  <div class="cmphead">
+    <h2>Packages side by side</h2>
+    <div class="btns"><button id="pinbtn">Pin this package to compare</button><button id="unpin" hidden>Clear pin</button><button id="copycsv">Copy annual results (CSV)</button><span id="copied" aria-live="polite"></span></div>
+  </div>
+  <div class="scroll"><table id="cmp"></table></div>
+</section>
+</main>
+</div>
+
+<style>
+#notes{background:var(--mal);color:#cfdcd6;margin-top:24px}
+#notes .wrap{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:32px;padding-block:36px 48px;font-size:15px}
+@media(max-width:900px){#notes .wrap{grid-template-columns:minmax(0,1fr)}}
+#notes h2{font-size:20px;color:#fff;margin-bottom:8px}
+#notes p{margin:0 0 10px;max-width:68ch}
+</style>
+<footer id="notes">
+ <div class="wrap">
+  <div><h2>The model runs in your browser</h2>
+    <p>Every change reruns NSC-ALFA, the multimodal corridor model behind the ALFA-CD case study, for every year from 2024 to 2050. Freight flows choose a gateway and mode by generalised cost (freight rate, truck waiting time at borders, interest on cargo in transit and any carbon levy). Demand responds to cost, rail capacity is enforced by a price that rises until freight fits, and a vintage truck fleet sets fuel use and CO<sub>2</sub>.</p>
+    <p>This JavaScript version reproduces the published Python model to within 10<sup>−12</sup> on every scenario in the paper.</p></div>
+  <div><h2>What the sliders mean</h2>
+    <p>Each main slider moves a package from business as usual (0%) to the full setting used in the paper (100%). Open "Fine-tune" to set each part yourself, such as one border's waiting time or TAZARA's capacity. Context assumptions change business as usual too, so every saving is measured against a baseline with the same assumptions.</p></div>
+  <div><h2>Calibration and limits</h2>
+    <p>Rates (0.075 USD per tonne-km by road, 0.05 by rail) and transit times follow World Bank (2024); truck fuel use follows Hoffman and Van der Westhuizen (2019). Copper exports and gateway shares are reported values; other volumes are fitted to truck counts at four borders and stay fixed when context assumptions change.</p>
+    <p>Border capacity, idling fuel and infrastructure costs are not modelled, and zero-emission truck costs are assumptions. Results compare scenarios; they are not forecasts.</p></div>
+ </div>
+</footer>
+<div id="tip"></div>
+<style>#tip{position:fixed;pointer-events:none;background:#0a2a26;color:#f5f0e8;padding:7px 10px;border-radius:6px;font-size:14px;max-width:270px;z-index:9;opacity:0;transition:opacity .1s;box-shadow:0 6px 18px rgba(0,0,0,.3)}</style>
+
+<script src="vendor/chart.umd.js"></script>
+<script src="nscmodel.js"></script>
+<script>
+{
+const N = window.NSC;
+const GEO = {"W":1000,"H":964,"lon0":11.5,"lon1":41.5,"lat0":-31.5,"lat1":-4.0,"countries":[{"n":"Tanzania","d":"M923,24L908,67L910,87L931,100L932,109L923,130L925,140L923,157L948,214L961,221L934,242L898,255L878,255L866,265L843,266L834,271L794,261L769,264L759,216L741,190L709,183L690,173L655,161L641,152L623,108L604,88L597,68L601,50L595,18L608,16L623,0L891,0L923,24Z","c":[755,77]},{"n":"Dem. Rep. Congo","d":"M601,50L597,68L604,88L623,108L641,152L628,149L583,154L574,159L565,181L572,197L562,273L595,293L604,287L607,325L581,324L555,290L530,285L522,267L502,278L475,273L464,257L427,255L425,244L399,241L355,248L357,207L346,194L343,172L348,151L342,137L341,115L300,116L303,103L286,103L285,109L264,111L251,140L232,135L221,140L199,143L179,113L161,66L63,65L27,74L23,63L31,59L32,44L38,35L50,27L59,31L70,18L88,18L90,28L103,34L136,0L594,0L601,50Z","c":[363,3]},{"n":"Kenya","d":"M891,0L940,0L937,12L923,24L891,0Z","c":[867,-151]},{"n":"South Africa","d":"M177,844L191,854L196,869L232,878L250,875L280,857L280,728L289,733L309,767L306,788L313,800L337,797L369,770L377,754L394,746L408,750L424,760L451,761L472,753L481,726L500,723L510,710L521,686L551,660L598,634L611,635L627,641L639,636L656,640L681,714L675,753L678,766L661,759L651,762L639,785L640,797L659,816L679,812L686,797L711,797L703,823L699,852L690,868L661,890L619,951L605,964L220,964L202,937L161,862L177,844Z","c":[488,856]},{"n":"Lesotho","d":"M594,885L578,914L560,919L554,931L542,934L517,907L534,885L552,871L568,864L594,885Z","c":[558,894]},{"n":"Zimbabwe","d":"M639,636L627,641L611,635L598,634L576,618L551,613L541,591L541,578L527,575L489,536L478,516L472,510L459,482L496,485L507,489L518,489L566,437L578,434L582,422L601,408L626,403L628,416L656,416L671,423L678,432L694,434L712,446L712,490L705,514L704,541L709,551L705,572L700,575L691,600L656,640L639,636Z","c":[594,526]},{"n":"Botswana","d":"M551,660L521,686L510,710L500,723L481,726L472,753L451,761L424,760L408,750L394,746L377,754L369,770L337,797L313,800L306,788L309,767L289,733L280,728L280,626L313,624L314,500L339,498L390,486L403,501L424,487L434,487L453,479L459,482L472,510L478,516L489,536L527,575L541,578L541,591L551,613L576,618L598,634L551,660Z","c":[427,647]},{"n":"Namibia","d":"M280,857L250,875L232,878L196,869L191,854L177,844L161,862L137,835L124,809L108,750L97,696L96,654L92,635L79,620L62,591L37,527L10,493L8,466L44,454L65,455L85,471L90,468L225,467L249,483L329,488L418,466L439,468L453,476L453,479L434,487L424,487L403,501L390,486L339,498L314,500L313,624L280,626L280,857Z","c":[188,675]},{"n":"Congo","d":"M136,0L103,34L90,28L88,18L70,18L59,31L50,27L37,15L27,21L14,36L0,18L0,0L136,0Z","c":[148,-117]},{"n":"Zambia","d":"M655,161L690,173L709,183L724,199L733,229L727,238L720,267L727,296L716,308L706,340L724,350L623,378L626,403L601,408L582,422L578,434L566,437L518,489L507,489L496,485L459,482L439,468L418,466L391,474L369,452L346,423L348,312L417,312L414,300L419,287L413,271L417,254L414,243L425,244L427,255L464,257L475,273L502,278L522,267L530,285L555,290L581,324L607,325L604,287L595,293L562,273L572,197L565,181L574,159L583,154L628,149L641,152L655,161Z","c":[462,318]},{"n":"Malawi","d":"M741,190L759,216L769,264L759,290L769,336L780,335L792,347L806,372L809,417L795,424L784,449L763,427L760,402L767,386L765,372L752,363L743,366L724,350L706,340L716,308L727,296L720,267L727,238L733,229L724,199L709,183L741,190Z","c":[739,322]},{"n":"Mozambique","d":"M794,261L834,271L843,266L866,265L878,255L898,255L934,242L961,221L966,237L965,272L969,303L970,358L976,375L953,424L932,446L864,476L826,514L813,520L790,545L776,553L773,578L789,605L796,636L802,634L801,669L796,685L804,691L799,705L785,718L717,749L702,762L705,776L714,779L711,797L686,797L675,753L681,714L656,640L691,600L700,575L705,572L709,551L704,541L705,514L712,490L712,446L694,434L678,432L671,423L656,416L628,416L623,378L724,350L743,366L752,363L765,372L767,386L760,402L763,427L784,449L795,424L809,417L806,372L792,347L780,335L769,336L759,290L769,264L794,261Z","c":[773,502]},{"n":"eSwatini","d":"M679,812L659,816L640,797L639,785L651,762L661,759L678,766L686,797L679,812Z","c":[662,791]},{"n":"Angola","d":"M38,35L32,44L31,59L23,63L14,36L27,21L37,15L50,27L38,35ZM41,69L51,70L63,65L161,66L179,113L199,143L221,140L232,135L251,140L264,111L285,109L286,103L303,103L300,116L341,115L342,137L348,151L343,172L346,194L357,207L355,248L399,241L414,243L417,254L413,271L419,287L414,300L417,312L348,312L346,423L391,474L329,488L249,483L225,467L90,468L85,471L65,455L44,454L8,466L5,444L9,413L21,381L23,366L41,320L71,282L75,256L73,236L63,223L46,181L48,174L58,160L41,103L24,80L27,74L41,69Z","c":[244,276]},{"n":"Burundi","d":"M623,0L608,16L595,18L594,0L623,0Z","c":[615,-19]}]};
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const Y = N.YEARS, B = N.BORDERS, BASE_H = N.BASE_DWELL_H, TGT = N.REFORM_TARGET;
+const clone = o => JSON.parse(JSON.stringify(o));
+const fmt = (v, d = 1) => (v < 0 ? '−' : '') + Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+const pct = (v, d = 0) => fmt(v * 100, d) + '%';
+
+// ---------------------------------------------------------------- lever definitions
+const BN = { BBR: 'Beitbridge', CHR: 'Chirundu', KZG: 'Kazungula', KSB: 'Kasumbalesa', NKD: 'Nakonde', GRB: 'Groblersbrug', OTHB: 'Western border' };
+const GROUPS = [
+  { id: 'border', name: 'Border reform', desc: 'One-stop border posts and single windows cut truck waiting time by 2030. At 100%, Kasumbalesa falls from 96 to 29 hours and Nakonde from 60 to 24.',
+    apply: (L, a) => { for (const b of B) L.dwellFinal[b] = BASE_H[b] * (1 - a * (1 - TGT[b])); },
+    fine: [...B.filter(b => b !== 'OTHB').map(b => ({ k: 'dwellFinal.' + b, label: BN[b] + ' wait, hours', min: 0, max: Math.max(24, BASE_H[b]), step: 1, f: v => fmt(v, 0) + ' h' })),
+      { k: 'dwellYear', label: 'Year the targets are reached', min: 2026, max: 2040, step: 1, f: v => String(v) }] },
+  { id: 'load', name: 'Load matching', desc: 'Digital freight exchanges find return loads, so fewer trucks drive back empty. At 100%, empty running falls from 35% to 25% of truck-km by 2035.',
+    apply: (L, a) => { L.emptyFinal = 0.35 - 0.10 * a; },
+    fine: [{ k: 'emptyFinal', label: 'Empty running reached', min: 0.15, max: 0.35, step: 0.01, f: v => pct(v) },
+      { k: 'emptyYear', label: 'Year it is reached', min: 2027, max: 2045, step: 1, f: v => String(v) }] },
+  { id: 'rail', name: 'Rail revival', desc: 'TAZARA rehabilitated to 3 Mt by 2030 and 5 Mt by 2035 with transit cut from 12 to 5 days; southern rail to 3 Mt and 40% faster; rail rates 10% lower; service as reliable as road.',
+    apply: (L, a) => { L.tazCap = 1 + 4 * a; L.tazDays = 12 - 7 * a; L.southCap = 1 + 2 * a; L.southDaysMult = 1 - 0.4 * a; L.tazQuality = 25 * a; L.southQuality = 20 * a; L.railRateCut = 0.1 * a; },
+    fine: [{ k: 'tazCap', label: 'TAZARA capacity by 2035, Mt', min: 1, max: 6, step: 0.1, f: v => fmt(v, 1) + ' Mt' },
+      { k: 'tazDays', label: 'TAZARA transit, days', min: 4, max: 12, step: 0.5, f: v => fmt(v, 1) + ' d' },
+      { k: 'southCap', label: 'Southern rail capacity, Mt', min: 1, max: 4, step: 0.1, f: v => fmt(v, 1) + ' Mt' },
+      { k: 'southDaysMult', label: 'Southern rail transit time', min: 0.5, max: 1, step: 0.05, f: v => pct(v) + ' of today' },
+      { k: 'tazQuality', label: 'TAZARA reliability gain, USD/t', min: 0, max: 60, step: 1, f: v => fmt(v, 0) },
+      { k: 'southQuality', label: 'Southern reliability gain, USD/t', min: 0, max: 60, step: 1, f: v => fmt(v, 0) },
+      { k: 'railRateCut', label: 'Cut in rail rates', min: 0, max: 0.3, step: 0.01, f: v => pct(v) }] },
+  { id: 'fleet', name: 'Fleet transition', desc: 'Younger second-hand imports (at most five years old), new trucks 1.5% more efficient each year, and charging or hydrogen for 60% of buyers by 2045.',
+    apply: (L, a) => { L.usedShare = 0.6 - 0.25 * a; L.usedAge = Math.round(8 - 3 * a); L.effGain = 0.005 + 0.01 * a; L.zeMax = 0.15 + 0.45 * a; },
+    fine: [{ k: 'usedShare', label: 'Second-hand share of new trucks', min: 0, max: 0.6, step: 0.01, f: v => pct(v) },
+      { k: 'usedAge', label: 'Age of imported used trucks', min: 2, max: 12, step: 1, f: v => fmt(v, 0) + ' yrs' },
+      { k: 'effGain', label: 'Efficiency gain of new diesel trucks', min: 0.005, max: 0.03, step: 0.001, f: v => pct(v, 1) + '/yr' },
+      { k: 'zeMax', label: 'Charging and hydrogen access by 2045', min: 0.15, max: 1, step: 0.01, f: v => pct(v) + ' of buyers' }] },
+  { id: 'carbon', name: 'Carbon levy', desc: 'A regional levy on transport fuel from 2027, rising to USD 50 per tonne of CO2 in 2040 and 75 in 2050. It enters the cost of every route.',
+    apply: (L, a) => { L.carbon2040 = 50 * a; L.carbon2050 = 75 * a; },
+    fine: [{ k: 'carbon2040', label: 'Levy in 2040, USD/tCO2', min: 0, max: 150, step: 1, f: v => fmt(v, 0) },
+      { k: 'carbon2050', label: 'Levy in 2050, USD/tCO2', min: 0, max: 250, step: 1, f: v => fmt(v, 0) }] },
+];
+const CONTEXT = [
+  { k: 'zcb2031', label: 'Zambian copper output in 2031', min: 0.82, max: 3.0, step: 0.02, f: v => fmt(v, 2) + ' Mt' },
+  { k: 'katGrowth', label: 'DR Congo copper growth to 2030', min: 0.01, max: 0.07, step: 0.0025, f: v => pct(v, 1) + '/yr' },
+  { k: 'gdpZm', label: 'Zambian economic growth', min: 0.02, max: 0.07, step: 0.0025, f: v => pct(v, 1) + '/yr' },
+  { k: 'gdpZw', label: 'Zimbabwean economic growth', min: 0, max: 0.05, step: 0.0025, f: v => pct(v, 1) + '/yr' },
+  { k: 'dieselPrice', label: 'Diesel price, USD/litre', min: 0.9, max: 2.0, step: 0.05, f: v => fmt(v, 2) },
+  { k: 'bevDecline', label: 'Fall in battery truck prices', min: 0.03, max: 0.1, step: 0.0025, f: v => pct(v, 1) + '/yr' },
+  { k: 'thetaMult', label: 'How strongly shippers react to cost', min: 0.5, max: 2, step: 0.05, f: v => '×' + fmt(v, 2) },
+  { k: 'interest', label: 'Interest on cargo in transit', min: 0.05, max: 0.25, step: 0.005, f: v => pct(v, 1) + '/yr' },
+  { k: 'truckDayCost', label: 'Cost of a truck standing idle, USD/day', min: 200, max: 500, step: 10, f: v => fmt(v, 0) },
+  { k: 'railG', label: 'Rail CO2, g per tonne-km', min: 12, max: 35, step: 1, f: v => fmt(v, 0) },
+];
+const PRESETS = [
+  ['bau', 'Business as usual', { border: 0, load: 0, rail: 0, fleet: 0, carbon: 0 }],
+  ['border', 'Border reform', { border: 1, load: 1, rail: 0, fleet: 0, carbon: 0 }],
+  ['rail', 'Rail revival', { border: 0, load: 0, rail: 1, fleet: 0, carbon: 0 }],
+  ['fleet', 'Fleet transition', { border: 0, load: 0, rail: 0, fleet: 1, carbon: 0 }],
+  ['carbon', 'Carbon levy', { border: 0, load: 0, rail: 0, fleet: 0, carbon: 1 }],
+  ['railfleet', 'Rail and fleet', { border: 0, load: 0, rail: 1, fleet: 1, carbon: 0 }],
+  ['all', 'All combined', { border: 1, load: 1, rail: 1, fleet: 1, carbon: 1 }],
+];
+
+// ---------------------------------------------------------------- state
+let L, M, year = 2035, pinned = null, active = 'all', bau = { key: '', res: null }, cur = null, selBorder = 'KSB', flowSel = 'CU_ZCB';
+const getK = (o, k) => k.split('.').reduce((a, p) => a[p], o);
+const setK = (o, k, v) => { const p = k.split('.'); let a = o; for (let i = 0; i < p.length - 1; i++) a = a[p[i]]; a[p[p.length - 1]] = v; };
+function fromMasters(ctx) { const X = clone(N.DEFAULTS); for (const g of GROUPS) g.apply(X, M[g.id]); if (ctx) for (const k of N.CONTEXT_KEYS) X[k] = ctx[k]; return X; }
+function isCustom(g) { const X = clone(L); g.apply(X, M[g.id]); return g.fine.some(f => Math.abs(getK(X, f.k) - getK(L, f.k)) > 1e-9); }
+
+// ---------------------------------------------------------------- levers UI
+function leverHTML() {
+  const sl = (id, f, v) => `<div class="row"><label for="${id}">${esc(f.label)}</label><output id="${id}-o"></output><input type="range" id="${id}" min="${f.min}" max="${f.max}" step="${f.step}" value="${v}"></div>`;
+  return `<h2>Policy levers</h2><p>Move a slider and the whole model reruns. Pick a package in the green band above to start from one of the paper's scenarios.</p>` + GROUPS.map(g => `<section class="lev" data-g="${g.id}">
+    <h3><label for="m-${g.id}">${esc(g.name)}</label><output id="m-${g.id}-o"></output></h3>
+    <p>${esc(g.desc)}</p>
+    <input type="range" id="m-${g.id}" min="0" max="100" step="5" value="${M[g.id] * 100}" aria-describedby="c-${g.id}">
+    <div class="custom" id="c-${g.id}"></div>
+    <details class="fine"><summary>Fine-tune</summary>${g.fine.map(f => sl('f-' + f.k.replace('.', '-'), f, getK(L, f.k))).join('')}</details>
+  </section>`).join('') + `<section class="lev ctx"><h3>Context <span>changes business as usual too</span></h3>
+    <p>Assumptions outside policy control. Every saving is measured against a business-as-usual run with the same values.</p>
+    <details class="fine"><summary>Show assumptions</summary>${CONTEXT.map(f => sl('x-' + f.k, f, L[f.k])).join('')}
+    <div class="btns" style="margin-top:10px"><button id="hicu">High copper outlook</button><button id="ctxreset">Reset assumptions</button></div></details></section>`;
+}
+function syncLevers() {
+  for (const g of GROUPS) {
+    $('m-' + g.id).value = Math.round(M[g.id] * 100);
+    $('m-' + g.id + '-o').textContent = Math.round(M[g.id] * 100) + '%';
+    $('c-' + g.id).textContent = isCustom(g) ? 'Fine-tuned: the values below differ from the slider' : '';
+    for (const f of g.fine) { const id = 'f-' + f.k.replace('.', '-'); $(id).value = getK(L, f.k); $(id + '-o').textContent = f.f(+getK(L, f.k)); }
+  }
+  for (const f of CONTEXT) { $('x-' + f.k).value = L[f.k]; $('x-' + f.k + '-o').textContent = f.f(+L[f.k]); }
+  document.querySelectorAll('#presets button[data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === active));
+}
+function bindLevers() {
+  for (const g of GROUPS) {
+    $('m-' + g.id).addEventListener('input', e => { M[g.id] = e.target.value / 100; g.apply(L, M[g.id]); active = ''; schedule(); });
+    for (const f of g.fine) $('f-' + f.k.replace('.', '-')).addEventListener('input', e => { setK(L, f.k, +e.target.value); active = ''; schedule(); });
+  }
+  for (const f of CONTEXT) $('x-' + f.k).addEventListener('input', e => { L[f.k] = +e.target.value; schedule(); });
+  $('hicu').addEventListener('click', () => { L.zcb2031 = 3.0; L.katGrowth = 0.06; schedule(); });
+  $('ctxreset').addEventListener('click', () => { for (const k of N.CONTEXT_KEYS) L[k] = N.DEFAULTS[k]; schedule(); });
+}
+$('presets').innerHTML = PRESETS.map(p => `<button data-p="${p[0]}">${esc(p[1])}</button>`).join('');
+$('presets').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b) return;
+  const p = PRESETS.find(x => x[0] === b.dataset.p); M = clone(p[2]); L = fromMasters(L); active = p[0]; schedule();
+});
+
+// ---------------------------------------------------------------- run
+let pending = false;
+function schedule() { if (pending) return; pending = true; requestAnimationFrame(() => { pending = false; compute(); }); }
+function compute() {
+  const key = JSON.stringify(N.CONTEXT_KEYS.map(k => L[k]));
+  if (bau.key !== key) bau = { key, res: N.simulate(N.bauOf(L), { paths: true }) };
+  cur = N.simulate(L, { paths: true });
+  syncLevers(); renderAll(); paintRanges(); save();
+}
+const sum = (r, k, from = 1) => r.slice(from).reduce((s, x) => s + x[k], 0);
+const cost = r => r.slice(1).reduce((s, x) => s + x.logistics_cost_musd + x.fleet_capex_musd + x.fleet_energy_musd, 0) / 1000;
+function metrics(res) {
+  const r = res.recs, e = r[26];
+  return { cum: sum(r, 'co2'), co2_2050: e.co2, cost: cost(r), rail: e.rail_share_tkm, trucks: e.trucks, ze: e.share_bev + e.share_fcev,
+    rev: sum(r, 'carbon_rev_musd') / 1000, mt: e.mt, age: e.avg_age, taz: e.tazara_mt, cuDar: e.cu_dar / (e.cu_dar + e.cu_south + e.cu_other), kmt: e.km_per_truck };
+}
+
+// ---------------------------------------------------------------- headline and tiles
+function renderTop() {
+  const s = metrics(cur), b = metrics(bau.res);
+  const dc = s.cum - b.cum, dp = dc / b.cum, ds = b.cost - s.cost;
+  const same = Math.abs(dc) < 1e-6 && Math.abs(ds) < 1e-6;
+  $('headline').innerHTML = same
+    ? `Business as usual: corridor freight grows from 16.1 to <b>${fmt(s.mt, 1)} Mt</b> a year by 2050 and its CO<sub>2</sub> from 1.75 to <b>${fmt(s.co2_2050, 2)} Mt</b>. Move a slider or pick a package to see what policy changes.`
+    : `This package ${dc < 0 ? 'cuts' : 'raises'} corridor CO<sub>2</sub> by <b>${fmt(Math.abs(dc), 1)} Mt (${pct(Math.abs(dp), 1)})</b> over 2025 to 2050 and ${ds >= 0 ? 'saves' : 'costs'} shippers and truck owners <b>USD ${fmt(Math.abs(ds), 1)} bn</b>. In 2050 the corridor emits <b>${fmt(s.co2_2050, 2)} Mt</b>, against ${fmt(b.co2_2050, 2)} Mt under business as usual.`;
+  const T = [
+    ['CO2, 2025 to 2050', fmt(s.cum, 1) + ' Mt', s.cum - b.cum, v => fmt(v, 1) + ' Mt', true],
+    ['CO2 in 2050', fmt(s.co2_2050, 2) + ' Mt', (s.co2_2050 - b.co2_2050) / b.co2_2050, v => pct(v, 0), true],
+    ['Money saved', '$' + fmt(b.cost - s.cost, 1) + ' bn', null, null, false, 'USD, logistics and fleet, 2025 to 2050'],
+    ['Rail share, 2050', pct(s.rail, 1), (s.rail - b.rail) * 100, v => fmt(v, 1) + ' pts', false],
+    ['Trucks in 2050', fmt(s.trucks / 1000, 1) + 'k', (s.trucks - b.trucks) / 1000, v => fmt(v, 1) + 'k', true],
+    ['Zero-emission fleet, 2050', pct(s.ze, 0), (s.ze - b.ze) * 100, v => fmt(v, 0) + ' pts', false],
+  ];
+  $('tiles').innerHTML = T.map(([k, v, d, f, lowGood, note]) => {
+    let dd = '';
+    if (note) dd = `<div class="d fl">${note}</div>`;
+    else if (Math.abs(d) < 1e-9) dd = `<div class="d fl">same as business as usual</div>`;
+    else { const good = lowGood ? d < 0 : d > 0; dd = `<div class="d ${good ? 'dn' : 'up'}">${d > 0 ? '+' : ''}${f(d)} vs business as usual</div>`; }
+    return `<div class="tile"><div class="k">${k.replace('CO2', 'CO<sub>2</sub>')}</div><div class="v">${v}</div>${dd}</div>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- map
+const XY = (lon, lat) => [(lon - GEO.lon0) / (GEO.lon1 - GEO.lon0) * GEO.W, (GEO.lat1 - lat) / (GEO.lat1 - GEO.lat0) * GEO.H];
+const NODES = { DBN: [31.03, -29.86, 'Durban'], JHB: [28.05, -26.2, 'Gauteng'], GRB: [27.95, -23.0], FRA: [27.5, -21.17], BBR: [30.0, -22.22], BUL: [28.58, -20.15, 'Bulawayo'],
+  HRE: [31.05, -17.83, 'Harare'], CHR: [28.85, -16.03], KZG: [25.27, -17.79], LIV: [25.86, -17.86], LSK: [28.28, -15.42, 'Lusaka'], KAP: [28.68, -13.97, 'Kapiri Mposhi'],
+  NDL: [28.64, -12.97, 'Copperbelt'], KSB: [27.8, -12.27], LUB: [27.48, -11.66, 'Katanga'], KOL: [25.47, -10.72], NKD: [32.75, -9.33], DAR: [39.28, -6.82, 'Dar es Salaam'],
+  LOB: [13.55, -12.35, 'Lobito'], OTHB: [22.4, -11.2] };
+for (const k in NODES) NODES[k].xy = XY(NODES[k][0], NODES[k][1]);
+const BNODE = { BBR: 'BBR', CHR: 'CHR', KZG: 'KZG', KSB: 'KSB', NKD: 'NKD', GRB: 'GRB', OTHB: 'OTHB' };
+function chain(zone, path) {
+  const tail = { LSK: ['LSK'], ZCB: ['LSK', 'KAP', 'NDL'], KAT: ['LSK', 'KAP', 'NDL', 'KSB', 'LUB'], HRE: [] };
+  if (path === 'SB_road') return [{ m: 'road', n: ['JHB', 'BBR', 'HRE', ...(zone === 'HRE' ? [] : ['CHR', ...tail[zone]])] }];
+  if (path === 'SK_road') return [{ m: 'road', n: ['JHB', 'GRB', 'FRA', 'KZG', 'LIV', ...tail[zone]] }];
+  if (path === 'S_rail') {
+    if (zone === 'HRE') return [{ m: 'rail', n: ['JHB', 'BBR', 'BUL', 'HRE'] }];
+    const r = { m: 'rail', n: ['JHB', 'BBR', 'BUL', 'LIV', 'LSK', ...(zone === 'LSK' ? [] : ['KAP', 'NDL'])] };
+    return zone === 'KAT' ? [r, { m: 'road', n: ['NDL', 'KSB', 'LUB'] }] : [r];
+  }
+  if (path === 'E_road') return [{ m: 'road', n: ['DAR', 'NKD', 'KAP', ...({ LSK: ['LSK'], ZCB: ['NDL'], KAT: ['NDL', 'KSB', 'LUB'] }[zone])] }];
+  if (path === 'E_rail') return [{ m: 'rail', n: ['DAR', 'NKD', 'KAP'] }, { m: 'road', n: ['KAP', ...({ LSK: ['LSK'], ZCB: ['NDL'], KAT: ['NDL', 'KSB', 'LUB'] }[zone])] }];
+  if (path === 'O_road') return [{ m: 'road', n: ['LOB', 'OTHB', ...({ LSK: ['NDL', 'KAP', 'LSK'], ZCB: ['NDL'], KAT: ['NDL', 'KSB', 'LUB'] }[zone])] }];
+  if (path === 'O_rail') return zone === 'KAT' ? [{ m: 'rail', n: ['LOB', 'OTHB', 'KOL', 'LUB'] }] : [{ m: 'rail', n: ['LOB', 'OTHB'] }, { m: 'road', n: ['OTHB', 'NDL'] }];
+  return [];
+}
+const CTRY_LABEL = { Zambia: 'ZAMBIA', 'Dem. Rep. Congo': 'DR CONGO', Tanzania: 'TANZANIA', Zimbabwe: 'ZIMBABWE', Botswana: 'BOTSWANA', 'South Africa': 'SOUTH AFRICA', Angola: 'ANGOLA', Mozambique: 'MOZAMBIQUE', Malawi: 'MALAWI', Namibia: 'NAMIBIA' };
+const CTRY_NUDGE = { 'Dem. Rep. Congo': [40, -40], 'South Africa': [-60, 30], Mozambique: [40, 60], Tanzania: [0, -30], Angola: [0, 30], Namibia: [0, 40] };
+const COR_CTRY = new Set(['Zambia', 'Dem. Rep. Congo', 'Tanzania', 'Zimbabwe', 'Botswana', 'South Africa']);
+let mapBase = '';
+function mapBaseHTML() {
+  return GEO.countries.map(c => `<path class="ctry${COR_CTRY.has(c.n) ? ' hl' : ''}" d="${c.d}"/>`).join('') +
+    GEO.countries.filter(c => CTRY_LABEL[c.n]).map(c => { const d = CTRY_NUDGE[c.n] || [0, 0]; return `<text class="cl" x="${c.c[0] + d[0]}" y="${c.c[1] + d[1]}">${CTRY_LABEL[c.n]}</text>`; }).join('');
+}
+const probe = document.createElement('i'); probe.style.display = 'none'; document.body.appendChild(probe);
+function css(v) { probe.style.color = 'var(' + v + ')'; return getComputedStyle(probe).color || '#888'; }
+function alpha(c, a) { const m = c.match(/[\d.]+/g); return m ? `rgba(${m[0]},${m[1]},${m[2]},${a})` : c; }
+function renderMap() {
+  const yi = year - 2024, rows = cur.paths[yi];
+  const seg = {};
+  for (const r of rows) {
+    const origin = r.origin === 'port' ? (r.path[0] === 'E' ? null : r.path[0] === 'O' ? null : 'DBN') : null;
+    const parts = chain(r.zone, r.path).map(p => ({ m: p.m, n: p.n.slice() }));
+    if (origin) parts[0].n.unshift('DBN');
+    for (const p of parts) for (let i = 0; i < p.n.length - 1; i++) {
+      const a = p.n[i], b = p.n[i + 1], k = [a, b].sort().join('-') + '|' + p.m;
+      (seg[k] = seg[k] || { a, b, m: p.m, mt: 0 }).mt += r.mt;
+    }
+  }
+  let lines = '';
+  const sorted = Object.values(seg).sort((x, y) => (x.m === 'rail') - (y.m === 'rail'));
+  for (const s of sorted) {
+    const [x1, y1] = NODES[s.a].xy, [x2, y2] = NODES[s.b].xy;
+    let ox = 0, oy = 0;
+    if (s.m === 'rail') { const dx = x2 - x1, dy = y2 - y1, len = Math.hypot(dx, dy) || 1; const sg = s.a < s.b ? 1 : -1; ox = -dy / len * 11 * sg; oy = dx / len * 11 * sg; }
+    const w = Math.max(2.5, Math.min(40, 2 + s.mt * 2));
+    const nm = (NODES[s.a][2] || BN[s.a] || s.a) + ' to ' + (NODES[s.b][2] || BN[s.b] || s.b);
+    lines += `<line class="seg" x1="${x1 + ox}" y1="${y1 + oy}" x2="${x2 + ox}" y2="${y2 + oy}" stroke="var(--${s.m})" stroke-width="${w.toFixed(1)}" stroke-opacity="${s.mt < 0.02 ? 0.25 : 0.85}" data-t="${esc(nm)}: ${fmt(s.mt, 2)} Mt by ${s.m} in ${year}"/>`;
+  }
+  const bt = cur.borders[yi], bb = bau.res.borders[yi];
+  let bords = '';
+  for (const b of B) {
+    const [x, y] = NODES[BNODE[b]].xy, t = bt[b].trucks, d = bt[b].dwell;
+    const s = 16 + Math.sqrt(t) * 0.8, light = Math.max(0, Math.min(1, d / 96));
+    bords += `<rect class="bd${b === selBorder ? ' sel' : ''}" data-b="${b}" x="${x - s / 2}" y="${y - s / 2}" width="${s}" height="${s}" rx="3" fill="var(--copper)" fill-opacity="${(0.25 + 0.75 * light).toFixed(2)}" data-t="${esc(BN[b])}: ${fmt(d, 0)} h wait, ${fmt(t, 0)} trucks a day (business as usual ${fmt(bb[b].trucks, 0)})"/>`;
+    const off = { BBR: [22, 8], CHR: [22, 8], KZG: [-22, 30], KSB: [-24, 26], NKD: [22, 8], GRB: [-22, 8], OTHB: [0, -26] }[b];
+    bords += `<text class="bl" x="${x + off[0]}" y="${y + off[1]}" text-anchor="${off[0] < 0 ? 'end' : off[0] > 0 ? 'start' : 'middle'}">${esc(BN[b])} ${fmt(d, 0)} h</text>`;
+  }
+  let nodes = '';
+  for (const k of ['DBN', 'JHB', 'HRE', 'LSK', 'KAP', 'NDL', 'LUB', 'DAR', 'LOB', 'BUL']) {
+    const [x, y] = NODES[k].xy, port = ['DBN', 'DAR', 'LOB'].includes(k);
+    const lo = { DBN: [16, 30], JHB: [-18, -12], HRE: [20, 8], LSK: [-20, 26], KAP: [20, 10], NDL: [20, 4], LUB: [-30, -20], DAR: [-16, -20], LOB: [12, -22], BUL: [-20, 8] }[k];
+    nodes += `<circle class="node" cx="${x}" cy="${y}" r="${port ? 11 : 8}"${port ? ' style="fill:var(--ink)"' : ''}/><text class="nl" x="${x + lo[0]}" y="${y + lo[1]}" text-anchor="${lo[0] < 0 ? 'end' : 'start'}">${esc(NODES[k][2])}</text>`;
+  }
+  $('map').innerHTML = mapBase + lines + nodes + bords;
+  $('maptitle').textContent = 'Freight on the corridor in ' + year;
+}
+
+// ---------------------------------------------------------------- borders side panel
+function renderBorders() {
+  const yi = year - 2024, bt = cur.borders[yi], bb = bau.res.borders[yi];
+  const mx = Math.max(...B.map(b => Math.max(bt[b].trucks, bb[b].trucks)));
+  $('byear').textContent = year;
+  $('borders').innerHTML = B.map(b => `<button class="${b === selBorder ? 'sel' : ''}" data-b="${b}">${esc(BN[b])}</button>
+    <div class="bar"><b style="width:${(bt[b].trucks / mx * 100).toFixed(1)}%"></b><s style="left:${(bb[b].trucks / mx * 100).toFixed(1)}%"></s></div>
+    <span class="num">${fmt(bt[b].trucks, 0)}</span>`).join('');
+  const b = selBorder, s = cur.borders.map(x => x[b].trucks), r = bau.res.borders.map(x => x[b].trucks);
+  $('binfo').innerHTML = `<strong>${esc(BN[b])}</strong>. Average truck wait ${fmt(BASE_H[b], 0)} h in 2024 and <strong>${fmt(cur.borders[yi][b].dwell, 0)} h</strong> in ${year}.
+    Traffic in ${year}: <strong>${fmt(s[yi], 0)}</strong> trucks a day, against ${fmt(r[yi], 0)} under business as usual.
+    <svg id="spark" viewBox="0 0 300 70" preserveAspectRatio="none" aria-label="Trucks a day at ${esc(BN[b])}, 2024 to 2050"></svg>
+    <span class="muted" style="font-size:13px">Trucks a day, 2024 to 2050: this package (copper) and business as usual (grey).</span>`;
+  const all = s.concat(r), lo = Math.min(...all) * 0.95, hi = Math.max(...all) * 1.05;
+  const pl = a => a.map((v, i) => `${(i / 26 * 300).toFixed(1)},${(66 - (v - lo) / (hi - lo) * 62).toFixed(1)}`).join(' ');
+  $('spark').innerHTML = `<polyline points="${pl(r)}" fill="none" stroke="var(--bau)" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><polyline points="${pl(s)}" fill="none" stroke="var(--copper)" stroke-width="2.5" vector-effect="non-scaling-stroke"/><line x1="${yi / 26 * 300}" x2="${yi / 26 * 300}" y1="0" y2="70" stroke="var(--muted)" stroke-width="1" vector-effect="non-scaling-stroke"/>`;
+}
+
+// ---------------------------------------------------------------- charts
+const charts = {};
+const yearLine = { id: 'yl', afterDatasetsDraw(c) { const x = c.scales.x, a = c.chartArea; if (!x || !a) return; const px = x.getPixelForValue(year - 2024); const g = c.ctx; g.save(); g.strokeStyle = css('--muted'); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(px, a.top); g.lineTo(px, a.bottom); g.stroke(); g.restore(); } };
+function mkChart(id, cfg) {
+  if (typeof Chart === 'undefined') return null;
+  return new Chart($(id), Object.assign({ plugins: [yearLine] }, cfg, { options: Object.assign({ responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { mode: 'index', intersect: false }, plugins: { legend: { display: false }, tooltip: { callbacks: {} } } }, cfg.options || {}) }));
+}
+function axes(yLabel, extra) {
+  const c = css('--muted'), g = css('--line');
+  return Object.assign({ x: { ticks: { color: c, maxTicksLimit: 7 }, grid: { display: false } }, y: { ticks: { color: c }, grid: { color: g }, title: { display: !!yLabel, text: yLabel, color: c } } }, extra || {});
+}
+function line(label, data, color, o) { return Object.assign({ label, data, borderColor: color, backgroundColor: color, borderWidth: 2.4, pointRadius: 0, tension: 0.2 }, o || {}); }
+function renderCharts() {
+  if (typeof Chart === 'undefined') return;
+  const r = cur.recs, b = bau.res.recs, p = pinned && pinned.res.recs, lab = Y.map(String);
+  const C = { cu: css('--copper'), bau: css('--bau'), pin: css('--pin'), road: css('--road'), rail: css('--rail'), good: css('--good') };
+  const ds1 = [line('This package', r.map(x => x.co2), C.cu), line('Business as usual', b.map(x => x.co2), C.bau, { borderDash: [5, 4], borderWidth: 2 })];
+  if (p) ds1.push(line('Pinned', p.map(x => x.co2), C.pin, { borderDash: [2, 3], borderWidth: 2 }));
+  const ds2 = [line('Dar es Salaam', r.map(x => x.cu_dar), C.road, { fill: 'origin', backgroundColor: alpha(C.road, .35), stack: 's' }),
+    line('Durban', r.map(x => x.cu_south), C.cu, { fill: '-1', backgroundColor: alpha(C.cu, .35), stack: 's' }),
+    line('Lobito and Walvis Bay', r.map(x => x.cu_other), C.pin, { fill: '-1', backgroundColor: alpha(C.pin, .35), stack: 's' })];
+  const ds3 = [line('TAZARA', r.map(x => x.tazara_mt), C.rail), line('Southern rail', r.map(x => x.south_rail_mt), C.road), line('Lobito', r.map(x => x.lobito_mt), C.good),
+    line('All rail, business as usual', b.map(x => x.mt_rail), C.bau, { borderDash: [5, 4], borderWidth: 2 })];
+  const ds4 = [line('Trucks, this package', r.map(x => x.trucks / 1000), C.cu), line('Trucks, business as usual', b.map(x => x.trucks / 1000), C.bau, { borderDash: [5, 4], borderWidth: 2 }),
+    line('Zero-emission share', r.map(x => (x.share_bev + x.share_fcev) * 100), C.good, { yAxisID: 'y2' })];
+  const f2 = v => ' ' + fmt(v, 2);
+  const spec = [
+    ['c1', ds1, axes('Mt CO2'), c => c.dataset.label + ':' + f2(c.parsed.y) + ' Mt'],
+    ['c2', ds2, axes('Mt', { y: { stacked: true, ticks: { color: css('--muted') }, grid: { color: css('--line') } } }), c => c.dataset.label + ':' + f2(c.parsed.y) + ' Mt'],
+    ['c3', ds3, axes('Mt'), c => c.dataset.label + ':' + f2(c.parsed.y) + ' Mt'],
+    ['c4', ds4, axes('thousand trucks', { y2: { position: 'right', min: 0, max: 100, ticks: { color: css('--muted'), callback: v => v + '%' }, grid: { display: false } } }), c => c.dataset.label + ': ' + fmt(c.parsed.y, 1) + (c.dataset.yAxisID === 'y2' ? '%' : 'k')],
+  ];
+  for (const [id, ds, sc, tip] of spec) {
+    if (!charts[id]) charts[id] = mkChart(id, { type: 'line', data: { labels: lab, datasets: ds }, options: { scales: sc } });
+    else { charts[id].data.datasets = ds; charts[id].options.scales = sc; }
+    charts[id].options.plugins.tooltip.callbacks.label = tip;
+    charts[id].update('none');
+  }
+  document.querySelectorAll('.pinleg').forEach(e => e.hidden = !p);
+}
+function redrawYearLine() { for (const k in charts) charts[k] && charts[k].draw(); }
+
+// ---------------------------------------------------------------- decomposition
+const KEYS = { border: ['dwellFinal', 'dwellYear'], load: ['emptyFinal', 'emptyYear'], rail: ['tazCap', 'tazDays', 'southCap', 'southDaysMult', 'tazQuality', 'southQuality', 'railRateCut'],
+  fleet: ['usedShare', 'usedAge', 'effGain', 'zeMax'], carbon: ['carbon2040', 'carbon2050'] };
+let addTimer = null;
+function renderAdds() {
+  clearTimeout(addTimer);
+  addTimer = setTimeout(() => {
+    const base = N.bauOf(L), b0 = sum(bau.res.recs, 'co2'), rows = [];
+    for (const g of GROUPS) {
+      const X = clone(base); let on = false;
+      for (const k of KEYS[g.id]) { X[k] = clone(L[k]); if (JSON.stringify(L[k]) !== JSON.stringify(base[k])) on = true; }
+      rows.push([g.name + ' alone', on ? b0 - sum(N.simulate(X).recs, 'co2') : 0]);
+    }
+    const tog = b0 - sum(cur.recs, 'co2'), alone = rows.reduce((a, r) => a + r[1], 0);
+    const mx = Math.max(0.5, ...rows.map(r => Math.abs(r[1])), Math.abs(alone), Math.abs(tog));
+    const bar = (v, col) => { const w = Math.abs(v) / mx * 50; return `<div class="track"><b style="left:${v < 0 ? 50 : 50 - w}%;width:${w}%;background:var(${col})"></b></div>`; };
+    $('adds').innerHTML = rows.map(r => `<span class="lab">${esc(r[0])}</span>${bar(r[1], '--copper')}<span class="num">${fmt(r[1], 1)}</span>`).join('') +
+      `<span class="lab">Sum of levers alone</span>${bar(alone, '--bau')}<span class="num">${fmt(alone, 1)}</span><span class="net">All together</span>${bar(tog, '--ink')}<span class="num net">${fmt(tog, 1)}</span>`;
+    const gap = tog - alone;
+    $('addnote').innerHTML = Math.abs(alone) < 1e-6 ? 'No lever is switched on.' : Math.abs(gap) < 0.05 ? 'Together the levers save about what they save one at a time.'
+      : `Together the levers save <strong style="color:var(--copper)">${fmt(Math.abs(gap), 1)} Mt ${gap < 0 ? 'less' : 'more'}</strong> than the sum of their separate effects${gap < 0 ? ', because they act on the same truck-kilometres and cheaper roads pull freight back from rail' : ''}. Savings here are positive numbers, drawn to the left.`;
+  }, 180);
+}
+const WF = [['Activity', 'More or less freight', '--bau'], ['Modal structure', 'Shift between road and rail', '--rail'], ['Road load factor', 'Fuller or emptier trucks', '--copper'],
+  ['Combustion intensity', 'Fuel use per diesel truck-km', '--road'], ['Fuel switching', 'Electric and hydrogen trucks', '--good']];
+function renderWF() {
+  const d = N.lmdi(cur.recs, bau.res.recs), tot = sum(cur.recs, 'co2') - sum(bau.res.recs, 'co2');
+  const vals = WF.map(w => d[w[0]]), mx = Math.max(0.5, ...vals.map(Math.abs), Math.abs(tot));
+  const bar = (v, col) => { const w = Math.abs(v) / mx * 50; return `<div class="track"><b style="left:${v < 0 ? 50 - w : 50}%;width:${w}%;background:var(${col})"></b></div>`; };
+  $('wf').innerHTML = WF.map((w, i) => `<span class="lab">${w[1]}</span>${bar(vals[i], w[2])}<span class="num">${vals[i] > 0 ? '+' : ''}${fmt(vals[i], 1)}</span>`).join('') +
+    `<span class="net">Net change, Mt</span>${bar(tot, '--ink')}<span class="num net">${tot > 0 ? '+' : ''}${fmt(tot, 1)}</span>`;
+  const gains = vals.filter(v => v < 0).reduce((a, v) => a - v, 0), back = vals.filter(v => v > 0).reduce((a, v) => a + v, 0);
+  $('wfnote').innerHTML = Math.abs(tot) < 1e-6 ? 'Business as usual is the reference, so there is nothing to split. Choose a package.'
+    : gains > 0 && back > 0.05 ? `The package's measures remove <strong>${fmt(gains, 1)} Mt</strong>, and side effects add <strong>${fmt(back, 1)} Mt</strong> back, a rebound of <strong>${pct(back / gains, 0)}</strong>. ${d['Modal structure'] > 0.05 ? 'Part of it is freight leaving rail for cheaper, faster road haulage.' : ''}`
+    : `Side effects are small: almost all of the change comes from the measures themselves.`;
+}
+
+// ---------------------------------------------------------------- cost per tonne
+const FLOWNAMES = { CU_ZCB: 'Copper exports from the Zambian Copperbelt', CU_KAT: 'Copper exports from Katanga', IMP_KAT_OS: 'Mining supplies to Katanga from overseas',
+  IMP_ZCB_OS: 'Mining supplies to the Copperbelt from overseas', IMP_ZCB_SA: 'Mining supplies to the Copperbelt from South Africa', IMP_LSK_OS: 'Imports to Lusaka from overseas',
+  IMP_LSK_SA: 'Imports to Lusaka from South Africa', IMP_HRE_SA: 'Imports to Harare from South Africa' };
+const PATHNAME = (p, o) => ({ SB_road: 'Road via Beitbridge', SK_road: 'Road via Botswana', S_rail: 'Rail via Zimbabwe', E_road: 'Road via Nakonde', E_rail: 'TAZARA railway', O_road: 'Road, western ports', O_rail: 'Lobito railway' }[p] + (o === 'port' ? { S: ' to Durban', E: ' to Dar', O: '' }[p[0]] : ' from Gauteng'));
+const CP = [['haul', 'Road haulage', '--road'], ['border', 'Waiting at borders', '--copper'], ['railc', 'Rail haulage and transfer', '--rail'], ['shadowc', 'Rail capacity charge', '--pin'], ['inv', 'Cargo tied up in transit', '--muted'], ['carbon', 'Carbon levy', '--good']];
+$('flow').innerHTML = Object.entries(FLOWNAMES).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+$('ckey').innerHTML = CP.map(c => `<span><i style="background:var(${c[2]})"></i>${c[1]}</span>`).join('');
+function renderCost() {
+  const rows = cur.paths[year - 2024].filter(r => r.flow === flowSel);
+  const tot = rows.reduce((s, r) => s + r.mt, 0);
+  const mx = Math.max(...rows.map(r => r.gc));
+  $('cost').innerHTML = rows.map(r => {
+    const parts = CP.map(c => [c, c[0] === 'railc' ? r.railc - r.shadowc : r[c[0]]]).filter(x => x[1] > 0.05);
+    const top = r.mt === Math.max(...rows.map(x => x.mt));
+    return `<div class="crow${top ? ' top' : ''}"><span class="nm">${esc(PATHNAME(r.path, r.origin))}</span><div><div class="stack" style="width:${(r.gc / mx * 100).toFixed(1)}%" title="USD ${fmt(r.gc, 0)} per tonne">${parts.map(([c, v]) => `<span style="width:${(v / r.gc * 100).toFixed(2)}%;background:var(${c[2]})" title="${esc(c[1])}: USD ${fmt(v, 0)}"></span>`).join('')}</div><span class="tot">USD ${fmt(r.gc, 0)} a tonne, ${fmt(r.days, 1)} days in transit</span></div><span class="num">${pct(r.mt / tot, 0)}</span></div>`;
+  }).join('');
+}
+
+// ---------------------------------------------------------------- comparison table and CSV
+function renderCmp() {
+  const cols = [['Business as usual', metrics(bau.res)], ['This package', metrics(cur)]];
+  if (pinned) cols.push([pinned.name, metrics(pinned.res)]);
+  const R = [['CO2, 2025 to 2050 (Mt)', 'cum', 1], ['CO2 in 2050 (Mt)', 'co2_2050', 2], ['Money saved against business as usual (USD bn)', 'save', 1], ['Freight in 2050 (Mt)', 'mt', 1],
+    ['Rail share of tonne-km, 2050', 'rail', 'p'], ['Copper exported via Dar es Salaam, 2050', 'cuDar', 'p'], ['TAZARA freight, 2050 (Mt)', 'taz', 2], ['Trucks needed, 2050 (thousand)', 'trucks', 'k'],
+    ['Km each truck drives a year, 2050', 'kmt', 0], ['Average truck age, 2050 (years)', 'age', 1], ['Zero-emission share of fleet, 2050', 'ze', 'p'], ['Carbon levy revenue (USD bn)', 'rev', 1]];
+  const b0 = cols[0][1].cost;
+  for (const c of cols) c[1].save = b0 - c[1].cost;
+  const cell = (m, k, d) => d === 'p' ? pct(m[k], 1) : d === 'k' ? fmt(m[k] / 1000, 1) : fmt(m[k], d);
+  $('cmp').innerHTML = `<thead><tr><th>Measure</th>${cols.map((c, i) => `<th class="${i === 2 ? 'pinc' : ''}">${esc(c[0])}</th>`).join('')}</tr></thead><tbody>` +
+    R.map(r => `<tr><td>${r[0].replace('CO2', 'CO<sub>2</sub>')}</td>${cols.map((c, i) => `<td class="${i === 2 ? 'pinc' : ''}">${cell(c[1], r[1], r[2])}</td>`).join('')}</tr>`).join('') + '</tbody>';
+  $('unpin').hidden = !pinned;
+}
+$('pinbtn').addEventListener('click', () => { const nm = active ? PRESETS.find(p => p[0] === active)[1] : 'Your package'; pinned = { name: nm + ' (pinned)', res: N.simulate(L) }; renderCharts(); renderCmp(); });
+$('unpin').addEventListener('click', () => { pinned = null; renderCharts(); renderCmp(); });
+$('copycsv').addEventListener('click', async () => {
+  const keys = ['year', 'co2', 'co2_road', 'co2_rail', 'mt', 'mt_rail', 'rail_share_tkm', 'tazara_mt', 'south_rail_mt', 'lobito_mt', 'cu_dar', 'cu_south', 'cu_other', 'trucks', 'km_per_truck', 'avg_age', 'share_bev', 'share_fcev', 'logistics_cost_musd', 'fleet_capex_musd', 'fleet_energy_musd', 'carbon_rev_musd'];
+  const txt = ['scenario,' + keys.join(',')].concat(...[['business_as_usual', bau.res], ['this_package', cur]].map(([n, res]) => res.recs.map(r => n + ',' + keys.map(k => +r[k].toFixed(5)).join(',')))).join('\n');
+  try { await navigator.clipboard.writeText(txt); $('copied').textContent = 'Copied ' + (txt.split('\n').length - 1) + ' rows'; } catch (e) { $('copied').textContent = 'Copy was blocked by the browser'; }
+  setTimeout(() => $('copied').textContent = '', 3000);
+});
+
+// ---------------------------------------------------------------- year control, map interaction
+function setYear(v) { year = +v; $('year').value = year; $('yearout').textContent = year; renderMap(); renderBorders(); renderCost(); redrawYearLine(); save(); }
+$('year').addEventListener('input', e => setYear(e.target.value));
+let timer = null;
+$('play').addEventListener('click', () => {
+  if (timer) { clearInterval(timer); timer = null; $('play').textContent = '▶'; $('play').setAttribute('aria-label', 'Play years'); return; }
+  if (year >= 2050) setYear(2024);
+  $('play').textContent = '❚❚'; $('play').setAttribute('aria-label', 'Pause');
+  timer = setInterval(() => { if (year >= 2050) { $('play').click(); return; } setYear(year + 1); }, 260);
+});
+const tip = $('tip');
+$('map').addEventListener('pointermove', e => { const t = e.target.dataset && e.target.dataset.t; if (!t) { tip.style.opacity = 0; return; } tip.textContent = t; tip.style.opacity = 1;
+  const x = Math.min(e.clientX + 14, innerWidth - 270); tip.style.left = x + 'px'; tip.style.top = (e.clientY + 14) + 'px'; });
+$('map').addEventListener('pointerleave', () => tip.style.opacity = 0);
+const pickBorder = b => { selBorder = b; renderMap(); renderBorders(); save(); };
+$('map').addEventListener('click', e => { const b = e.target.dataset && e.target.dataset.b; if (b) pickBorder(b); });
+$('borders').addEventListener('click', e => { const b = e.target.closest('button[data-b]'); if (b) pickBorder(b.dataset.b); });
+$('flow').addEventListener('change', e => { flowSel = e.target.value; renderCost(); save(); });
+
+function paintRanges() { document.querySelectorAll('input[type=range]').forEach(r => r.style.setProperty('--p', ((r.value - r.min) / (r.max - r.min) * 100) + '%')); }
+document.addEventListener('input', e => { if (e.target.type === 'range') e.target.style.setProperty('--p', ((e.target.value - e.target.min) / (e.target.max - e.target.min) * 100) + '%'); });
+function renderAll() { renderTop(); renderMap(); renderBorders(); renderCharts(); renderWF(); renderCost(); renderCmp(); renderAdds(); }
+
+// ---------------------------------------------------------------- theme changes recolour the charts
+const recolour = () => { for (const k in charts) { charts[k] && charts[k].destroy(); delete charts[k]; } if (cur) renderCharts(); };
+new MutationObserver(recolour).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', recolour);
+
+// ---------------------------------------------------------------- remember settings
+function state() { return { L, M, year, active, selBorder, flowSel }; }
+function save() { try { localStorage.setItem('nsc-explorer-v2', JSON.stringify(state())); } catch (e) {} }
+function start(d) {
+  let s = d && d.L ? d : null;
+  if (!s) try { s = JSON.parse(localStorage.getItem('nsc-explorer-v2')); } catch (e) {}
+  M = clone(PRESETS.find(p => p[0] === 'all')[2]); L = fromMasters(N.DEFAULTS);
+  if (s && s.L && s.M) { L = Object.assign(clone(N.DEFAULTS), s.L); L.dwellFinal = Object.assign(clone(N.DEFAULTS.dwellFinal), s.L.dwellFinal || {}); M = Object.assign(M, s.M);
+    year = s.year || 2035; active = s.active ?? ''; selBorder = s.selBorder || 'KSB'; flowSel = s.flowSel || 'CU_ZCB'; }
+  $('levers').innerHTML = leverHTML(); bindLevers();
+  $('flow').value = flowSel; $('year').value = year; $('yearout').textContent = year;
+  mapBase = mapBaseHTML();
+  compute();
+}
+window.claude?.hot?.snapshot?.(state);
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
